@@ -13,28 +13,50 @@ on:
 permissions:
   contents: read
 
+env:
+  GODOT_VERSION: 4.4.1
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: Build ECHOES APK
+    runs-on: ubuntu-24.04
 
     container:
       image: barichello/godot-ci:4.4.1
 
     steps:
-      - name: Download source
+      - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Prepare Godot Android environment
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config"
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+
+          if [ -d /root/.config/godot ] && [ ! -d "$HOME/.config/godot" ]; then
+            mv /root/.config/godot "$HOME/.config/godot"
+          fi
+
+          if [ -d "/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable" ] && [ ! -d "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable" ]; then
+            mv "/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable" "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          fi
+
       - name: Extract ECHOES project
+        shell: bash
         run: |
           unzip -q EchoesGame-Project.zip -d source
           test -f source/EchoesGame/project.godot
+          test -f source/EchoesGame/export_presets.cfg
 
-      - name: Build APK
+      - name: Export Android APK
+        shell: bash
         run: |
           mkdir -p build
           godot --headless --verbose \
-            --path source/EchoesGame \
-            --export-debug "Android" build/echoes-debug.apk
+            --path "$GITHUB_WORKSPACE/source/EchoesGame" \
+            --export-debug "Android" \
+            "$GITHUB_WORKSPACE/build/echoes-debug.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
