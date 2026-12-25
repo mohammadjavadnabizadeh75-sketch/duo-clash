@@ -1,0 +1,45 @@
+
+name: ECHOES Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'EchoesGame-Project.zip'
+      - '.github/workflows/echoes-android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    container:
+      image: barichello/godot-ci:4.4.1
+
+    steps:
+      - name: Download source
+        uses: actions/checkout@v4
+
+      - name: Extract ECHOES project
+        run: |
+          unzip -q EchoesGame-Project.zip -d source
+          test -f source/EchoesGame/project.godot
+
+      - name: Build APK
+        run: |
+          mkdir -p build
+          godot --headless --verbose \
+            --path source/EchoesGame \
+            --export-debug "Android" build/echoes-debug.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECHOES-Android-APK
+          path: build/echoes-debug.apk
+          if-no-files-found: error
+          retention-days: 14
